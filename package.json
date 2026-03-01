@@ -1,0 +1,9 @@
+{
+  "name": "commitai-api",
+  "version": "1.0.0",
+  "private": true,
+  "author": "Oneiro <oneiro-dev@proton.me>",
+  "dependencies": {
+    "openai": "^4.0.0"
+  }
+}

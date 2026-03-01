@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/generate", "destination": "/api/generate" },
+    { "source": "/usage", "destination": "/api/usage" }
+  ]
+}

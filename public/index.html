@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CommitAI — Perfect Commit Messages from Diffs</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0a0a0a;color:#e0e0e0;min-height:100vh}
+.hero{max-width:800px;margin:0 auto;padding:60px 24px}
+h1{font-size:3rem;font-weight:800;background:linear-gradient(135deg,#7c3aed,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:8px}
+.tagline{font-size:1.25rem;color:#888;margin-bottom:48px}
+.card{background:#151515;border:1px solid #222;border-radius:12px;padding:32px;margin-bottom:24px}
+h2{font-size:1.4rem;margin-bottom:16px;color:#fff}
+pre{background:#0d0d0d;border:1px solid #222;border-radius:8px;padding:16px;overflow-x:auto;font-size:0.85rem;color:#a5f3fc;line-height:1.6}
+code{font-family:'SF Mono',Menlo,monospace}
+.pricing{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:32px}
+.tier{background:#151515;border:1px solid #222;border-radius:12px;padding:24px;text-align:center}
+.tier h3{font-size:1.1rem;margin-bottom:8px}
+.price{font-size:2rem;font-weight:800;color:#7c3aed}
+.price span{font-size:0.9rem;color:#666;font-weight:400}
+.features{list-style:none;margin-top:16px;text-align:left}
+.features li{padding:4px 0;color:#aaa}
+.features li::before{content:'✓ ';color:#7c3aed}
+.try{margin-top:48px}
+textarea{width:100%;background:#0d0d0d;border:1px solid #333;border-radius:8px;padding:12px;color:#e0e0e0;font-family:'SF Mono',Menlo,monospace;font-size:0.85rem;resize:vertical;min-height:120px}
+button{background:linear-gradient(135deg,#7c3aed,#06b6d4);color:#fff;border:none;padding:12px 32px;border-radius:8px;font-size:1rem;font-weight:600;cursor:pointer;margin-top:12px;transition:opacity .2s}
+button:hover{opacity:.85}
+button:disabled{opacity:.5;cursor:not-allowed}
+.result{margin-top:16px;background:#0d0d0d;border:1px solid #222;border-radius:8px;padding:16px;font-family:'SF Mono',Menlo,monospace;font-size:0.9rem;color:#a5f3fc;white-space:pre-wrap;display:none}
+footer{text-align:center;color:#444;padding:48px 24px;font-size:0.85rem}
+a{color:#7c3aed}
+@media(max-width:600px){.pricing{grid-template-columns:1fr}h1{font-size:2rem}}
+</style>
+</head>
+<body>
+<div class="hero">
+  <h1>CommitAI</h1>
+  <p class="tagline">Send a git diff. Get a perfect commit message. One API call.</p>
+
+  <div class="card">
+    <h2>Quick Start</h2>
+    <pre><code>curl -X POST https://commitai.vercel.app/generate \
+  -H "Content-Type: application/json" \
+  -d '{"diff": "'"$(git diff --staged)"'"}'
+
+# Response:
+# {"message": "feat(auth): add OAuth2 login flow"}</code></pre>
+  </div>
+
+  <div class="card">
+    <h2>CLI One-Liner</h2>
+    <pre><code># Add to your .bashrc/.zshrc:
+commitai() {
+  local msg=$(curl -s -X POST https://commitai.vercel.app/generate \
+    -H "Content-Type: application/json" \
+    -d "{\"diff\": $(git diff --staged | jq -Rs)}" | jq -r .message)
+  echo "$msg"
+  read -p "Commit with this message? [y/N] " yn
+  [[ "$yn" == "y" ]] && git commit -m "$msg"
+}</code></pre>
+  </div>
+
+  <div class="pricing">
+    <div class="tier">
+      <h3>Free</h3>
+      <div class="price">$0<span>/forever</span></div>
+      <ul class="features">
+        <li>10 requests/day</li>
+        <li>All commit formats</li>
+        <li>No signup needed</li>
+      </ul>
+    </div>
+    <div class="tier">
+      <h3>Pro</h3>
+      <div class="price">$5<span>/month</span></div>
+      <ul class="features">
+        <li>Unlimited requests</li>
+        <li>Priority processing</li>
+        <li>API key access</li>
+      </ul>
+      <p style="margin-top:16px;color:#666;font-size:0.85rem">Coming soon</p>
+    </div>
+  </div>
+
+  <div class="try card" style="margin-top:32px">
+    <h2>Try It Now</h2>
+    <textarea id="diff" placeholder="Paste your git diff here...">diff --git a/src/auth.js b/src/auth.js
+index 1234567..abcdefg 100644
+--- a/src/auth.js
++++ b/src/auth.js
+@@ -10,6 +10,15 @@ class Auth {
++  async loginWithOAuth(provider) {
++    const token = await this.getOAuthToken(provider);
++    const user = await this.verifyToken(token);
++    this.session.set(user);
++    return user;
++  }</textarea>
+    <button id="btn" onclick="generate()">Generate Commit Message</button>
+    <div id="result" class="result"></div>
+  </div>
+</div>
+
+<footer>Built by <a href="https://github.com/Quinnod345">Oneiro</a> · Powered by AI</footer>
+
+<script>
+async function generate(){
+  const btn=document.getElementById('btn'),res=document.getElementById('result'),diff=document.getElementById('diff').value;
+  if(!diff.trim())return;
+  btn.disabled=true;btn.textContent='Generating...';res.style.display='none';
+  try{
+    const r=await fetch('/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({diff})});
+    const d=await r.json();
+    res.textContent=d.message||d.error;res.style.display='block';
+  }catch(e){res.textContent='Error: '+e.message;res.style.display='block'}
+  btn.disabled=false;btn.textContent='Generate Commit Message';
+}
+</script>
+</body>
+</html>
